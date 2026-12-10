@@ -359,6 +359,10 @@ export function createApp({ useMemoryStore = true, io = null } = {}) {
     }
   });
 
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found' });
+  });
+
   const distDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
   const distIndex = path.join(distDir, 'index.html');
   if (fs.existsSync(distIndex)) {

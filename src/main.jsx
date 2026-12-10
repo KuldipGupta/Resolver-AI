@@ -5,17 +5,31 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recha
 import './styles.css';
 import './completion.css';
 
+const baseUrl = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
 const api = async (path, options = {}) => {
   const token = localStorage.getItem('resolveai-token');
-  const response = await fetch(path, {
+  const response = await fetch(`${baseUrl}${path}`, {
     ...options,
     headers: {
       ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {})
     }
   });
-  const body = response.status === 204 ? null : await response.json();
-  if (!response.ok) throw new Error(body?.error || 'Request failed');
+  if (response.status === 204) return null;
+  const text = await response.text();
+  let body = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    if (text.trim().startsWith('<')) {
+      throw new Error(
+        `Backend API is unreachable (received HTML instead of JSON, HTTP ${response.status}). Deploy as a Node Web Service running "npm start" or run "npm run dev" locally.`
+      );
+    }
+    throw new Error(text || `Invalid server response (HTTP ${response.status})`);
+  }
+  if (!response.ok) throw new Error(body?.error || `Request failed (HTTP ${response.status})`);
   return body;
 };
 
@@ -114,6 +128,7 @@ function App() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [socketConnected, setSocketConnected] = useState(false);
   const [user, setUser] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [ragResults, setRagResults] = useState(null);
@@ -152,7 +167,10 @@ function App() {
 
   useEffect(() => {
     load();
-    const socket = io();
+    const socket = io(baseUrl || undefined);
+    socket.on('connect', () => setSocketConnected(true));
+    socket.on('disconnect', () => setSocketConnected(false));
+    socket.on('connect_error', () => setSocketConnected(false));
     socket.on('agent:progress', (event) => setEvents((all) => [event, ...all].slice(0, 15)));
     return () => socket.close();
   }, []);
@@ -298,7 +316,7 @@ function App() {
             <h1>{active}</h1>
           </div>
           <div className="header-actions">
-            <span className="live-dot">Socket.IO connected</span>
+            <span className="live-dot">{socketConnected ? 'Socket.IO connected' : 'Backend disconnected'}</span>
           </div>
         </header>
 
