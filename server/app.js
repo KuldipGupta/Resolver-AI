@@ -35,7 +35,7 @@ export function createApp({ useMemoryStore = true, io = null } = {}) {
     fileFilter: (_req, file, callback) => callback(null, ['text/plain', 'application/pdf'].includes(file.mimetype))
   });
 
-  app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
+  app.use(cors({ origin: process.env.CLIENT_ORIGIN || true }));
   app.use(express.json({ limit: '100kb' }));
   app.use(morgan('dev'));
   app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }));
@@ -234,8 +234,9 @@ export function createApp({ useMemoryStore = true, io = null } = {}) {
     try {
       const ticket = await store.get(req.params.id);
       if (!ticket) return res.status(404).json({ error: 'Ticket not found' });
+      const socketIo = io || app.get('io');
       const progress = (agent, status) =>
-        io?.emit('agent:progress', { ticketId: ticket.id, agent, status, at: new Date().toISOString() });
+        socketIo?.emit('agent:progress', { ticketId: ticket.id, agent, status, at: new Date().toISOString() });
       const result = await runWorkflow(ticket, knowledge, progress);
       const nextStatus =
         result.supervisor.decision === 'APPROVED'

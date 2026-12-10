@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import { Server } from 'socket.io';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
@@ -17,6 +19,24 @@ describe('ResolveAI 5-Agent System API', () => {
     const response = await request(vercelHandler).get('/api/health');
     expect(response.status).toBe(200);
     expect(response.body.status).toBe('ok');
+  });
+
+  it('handles Socket.IO polling without Express 404 or ERR_HTTP_HEADERS_SENT', async () => {
+    const serverApp = createApp({ useMemoryStore: true });
+    const httpServer = createServer(serverApp);
+    const io = new Server(httpServer);
+    serverApp.set('io', io);
+    await new Promise((resolve) => httpServer.listen(0, resolve));
+    const { port } = httpServer.address();
+    try {
+      const handshake = await fetch(`http://127.0.0.1:${port}/socket.io/?EIO=4&transport=polling`);
+      expect(handshake.status).toBe(200);
+      const body = await handshake.text();
+      expect(body).toContain('"sid"');
+    } finally {
+      io.close();
+      httpServer.close();
+    }
   });
 
   it('creates and retrieves a ticket', async () => {
