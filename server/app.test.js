@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
+import vercelHandler from '../api/index.js';
 
 const app = createApp({ useMemoryStore: true });
 
@@ -10,6 +11,12 @@ describe('ResolveAI 5-Agent System API', () => {
     expect(response.status).toBe(200);
     expect(response.body.total).toBeGreaterThan(0);
     expect(response.body.store).toBe('memory');
+  });
+
+  it('serves API routes via the Vercel serverless handler', async () => {
+    const response = await request(vercelHandler).get('/api/health');
+    expect(response.status).toBe(200);
+    expect(response.body.status).toBe('ok');
   });
 
   it('creates and retrieves a ticket', async () => {

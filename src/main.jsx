@@ -167,7 +167,7 @@ function App() {
 
   useEffect(() => {
     load();
-    const socket = io(baseUrl || undefined);
+    const socket = io(baseUrl || undefined, { reconnectionAttempts: 2 });
     socket.on('connect', () => setSocketConnected(true));
     socket.on('disconnect', () => setSocketConnected(false));
     socket.on('connect_error', () => setSocketConnected(false));
