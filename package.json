@@ -4,6 +4,9 @@
   "type": "module",
   "private": true,
   "description": "ResolveAI — customer-support resolution workspace",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
     "dev:server": "node --watch server/index.js",

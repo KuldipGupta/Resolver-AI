@@ -39,3 +39,15 @@ Open http://localhost:5173 (API runs on http://localhost:5000).
 npm test
 npm run build
 ```
+
+## Deploy on Render
+
+This repository includes a `render.yaml` blueprint for single-service deployment (Express serves the built React `dist/` bundle, REST API, and Socket.IO from one URL).
+
+1. Sign in at https://dashboard.render.com and click **New +** → **Blueprint** (or **Web Service**) connected to `KuldipGupta/Resolver-AI`.
+2. Render automatically uses:
+   - **Build Command:** `npm install && npm run build`
+   - **Start Command:** `npm start`
+   - **Health Check Path:** `/api/health`
+3. Set the environment variable `GROQ_API_KEY` (from https://console.groq.com/keys) in Render's **Environment** tab (`USE_MEMORY_STORE=true`, `LLM_PROVIDER=groq`, `GROQ_MODEL=openai/gpt-oss-20b`, and `JWT_SECRET` are preconfigured in `render.yaml`).
+

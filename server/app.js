@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
@@ -19,6 +22,7 @@ const validPriorities = ['Low', 'Medium', 'High', 'Critical'];
 
 export function createApp({ useMemoryStore = true, io = null } = {}) {
   const app = express();
+  app.set('trust proxy', 1);
   const store = makeStore(useMemoryStore);
   const knowledge = makeKnowledgeStore(useMemoryStore);
   const records = makeRecords(useMemoryStore);
@@ -354,6 +358,16 @@ export function createApp({ useMemoryStore = true, io = null } = {}) {
       next(error);
     }
   });
+
+  const distDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+  const distIndex = path.join(distDir, 'index.html');
+  if (fs.existsSync(distIndex)) {
+    app.use(express.static(distDir));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api') || req.path.startsWith('/socket.io')) return next();
+      res.sendFile(distIndex);
+    });
+  }
 
   app.use((error, _req, res, _next) => {
     console.error(error);
